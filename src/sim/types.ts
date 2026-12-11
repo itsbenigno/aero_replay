@@ -71,11 +71,13 @@ export interface SeparationSample {
   horizM: number;
   horizNm: number;
   vertFt: number;
+  nmac: boolean;
   conflict: boolean;
   caution: boolean;
 }
 
 export interface CrashEvent {
+  kind: 'crash' | 'nmac';
   timeSec: number;
   pair: [string, string];
   lat: number;
@@ -84,6 +86,10 @@ export interface CrashEvent {
   altFt: number;
   distanceM: number;
   closingSpeedKt: number;
+}
+
+export interface SimulationOptions {
+  stopOnNmac?: boolean;
 }
 
 export interface CpaSummary {

@@ -46,6 +46,7 @@ const sepPair = document.getElementById('sepPair')!;
 const sepCpa = document.getElementById('sepCpa')!;
 
 const crashBanner = document.getElementById('crashBanner')!;
+const crashTitle = document.getElementById('crashTitle')!;
 const crashSubtitle = document.getElementById('crashSubtitle')!;
 const crashStats = document.getElementById('crashStats')!;
 const crashInspectBtn = document.getElementById('crashInspectBtn')!;
@@ -73,6 +74,7 @@ const zonesLabel = document.getElementById('zonesLabel')!;
 const toggleClouds = document.getElementById('toggleClouds') as HTMLInputElement;
 const toggleLabels = document.getElementById('toggleLabels') as HTMLInputElement;
 const toggleDropLines = document.getElementById('toggleDropLines') as HTMLInputElement;
+const toggleStopOnNmac = document.getElementById('toggleStopOnNmac') as HTMLInputElement;
 
 const openRecModalBtn = document.getElementById('openRecModalBtn')!;
 const recModal = document.getElementById('recModal')!;
@@ -135,7 +137,11 @@ const viewer = new GlobeFlightViewer(container, {
     resetAngleBtn.classList.toggle('btn-reset-active', hasCustomAngle);
   },
   onCrash: (crash) => {
-    crashSubtitle.textContent = `${crash.pair[0]} × ${crash.pair[1]} collided at T+ ${formatClock(crash.timeSec)} — simulation halted`;
+    const isNmac = crash.kind === 'nmac';
+    crashTitle.textContent = isNmac ? 'NEAR MID-AIR COLLISION (NMAC)' : 'MID-AIR COLLISION DETECTED';
+    crashSubtitle.textContent = isNmac
+      ? `${crash.pair[0]} × ${crash.pair[1]} entered NMAC envelope at T+ ${formatClock(crash.timeSec)} — simulation halted`
+      : `${crash.pair[0]} × ${crash.pair[1]} collided at T+ ${formatClock(crash.timeSec)} — simulation halted`;
     crashStats.innerHTML = `
       <div>
         <div class="metric-label">ALTITUDE</div>
@@ -146,7 +152,7 @@ const viewer = new GlobeFlightViewer(container, {
         <div class="metric-val">${crash.closingSpeedKt} kt</div>
       </div>
       <div>
-        <div class="metric-label">IMPACT DIST</div>
+        <div class="metric-label">${isNmac ? 'SEPARATION' : 'IMPACT DIST'}</div>
         <div class="metric-val">${crash.distanceM} m</div>
       </div>
     `;
@@ -268,8 +274,11 @@ function updateTelemetryHud(simTimeSec: number): void {
 
       sepStatusBadge.className = 'status-pill';
       if (currentSim.crash && simTimeSec >= currentSim.crash.timeSec - 0.1) {
+        sepStatusBadge.classList.add(currentSim.crash.kind === 'nmac' ? 'status-warn' : 'status-danger');
+        sepStatusBadge.textContent = currentSim.crash.kind === 'nmac' ? 'NMAC' : 'CRASH';
+      } else if (sep.nmac) {
         sepStatusBadge.classList.add('status-danger');
-        sepStatusBadge.textContent = 'CRASH';
+        sepStatusBadge.textContent = 'NMAC';
       } else if (sep.conflict) {
         sepStatusBadge.classList.add('status-danger');
         sepStatusBadge.textContent = 'CONFLICT';
@@ -285,7 +294,8 @@ function updateTelemetryHud(simTimeSec: number): void {
     if (currentSim.cpa) {
       const c = currentSim.cpa;
       if (currentSim.crash) {
-        sepCpa.textContent = `IMPACT @ ${formatClock(currentSim.crash.timeSec)} (${currentSim.crash.distanceM} m)`;
+        const tag = currentSim.crash.kind === 'nmac' ? 'NMAC' : 'IMPACT';
+        sepCpa.textContent = `${tag} @ ${formatClock(currentSim.crash.timeSec)} (${currentSim.crash.distanceM} m)`;
       } else if (isUav) {
         sepCpa.textContent = `CPA: ${Math.round(c.minHorizNm * 1852)} m · Δ${Math.round(c.vertAtCpaFt * 0.3048)} m @ ${formatClock(c.timeSec)}`;
       } else {
@@ -304,7 +314,7 @@ function renderEventMarkers(sim: SimulationResult): void {
   if (sim.durationSec <= 0) return;
   for (const ev of sim.events) {
     if (ev.timeSec <= 0) continue;
-    const isCrash = ev.label.startsWith('CRASH:');
+    const isCrash = ev.label.startsWith('CRASH:') || ev.label.startsWith('NMAC:');
     if (!isCrash && ev.timeSec >= sim.durationSec) continue;
     const tick = document.createElement('div');
     tick.className = isCrash ? 'event-tick event-crash' : 'event-tick';
@@ -321,7 +331,7 @@ function loadScnText(text: string, filename: string): void {
   }
   crashBanner.classList.add('hidden');
   const parsed = parseScnFile(text, filename);
-  const sim = simulateScenario(parsed);
+  const sim = simulateScenario(parsed, { stopOnNmac: toggleStopOnNmac.checked });
   currentSim = sim;
 
   const profileTag = sim.profile === 'uav' ? 'U-Space UAV' : 'ATC Aviation';
@@ -509,6 +519,11 @@ toggleZones.addEventListener('change', () => viewer.setShowSafetyZones(toggleZon
 toggleClouds.addEventListener('change', () => viewer.setShowClouds(toggleClouds.checked));
 toggleLabels.addEventListener('change', () => viewer.setShowLabels(toggleLabels.checked));
 toggleDropLines.addEventListener('change', () => viewer.setShowDropLines(toggleDropLines.checked));
+toggleStopOnNmac.addEventListener('change', () => {
+  if (!currentSim) return;
+  loadScnText(currentSim.rawText, currentSim.scenarioName);
+  showToast(toggleStopOnNmac.checked ? 'Stop on NMAC enabled' : 'Stop on NMAC disabled (physical crashes still halt)');
+});
 
 // Video Recording UI
 function updateRecDurationHint(): void {

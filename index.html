@@ -143,6 +143,7 @@
           <label class="toggle-chip"><input type="checkbox" id="toggleClouds" checked /> Clouds</label>
           <label class="toggle-chip"><input type="checkbox" id="toggleLabels" checked /> Labels</label>
           <label class="toggle-chip"><input type="checkbox" id="toggleDropLines" checked /> Alt Lines</label>
+          <label class="toggle-chip" title="Also halt simulation on Near Mid-Air Collision (NMAC: <152 m / 100 ft aviation, <15 m / 30 ft UAV). Physical crashes always halt."><input type="checkbox" id="toggleStopOnNmac" /> Stop on NMAC</label>
         </div>
 
         <div class="hint-text">Right-drag to rotate view · Double right-click to reset · Space to pause</div>
@@ -234,7 +235,7 @@
       <div class="crash-header">
         <span class="crash-icon">⚠</span>
         <div>
-          <div class="crash-title">MID-AIR COLLISION DETECTED</div>
+          <div id="crashTitle" class="crash-title">MID-AIR COLLISION DETECTED</div>
           <div id="crashSubtitle" class="crash-sub">Simulation halted at impact</div>
         </div>
       </div>

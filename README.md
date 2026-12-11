@@ -32,13 +32,13 @@ Aero Replay **reads** timestamped flight command/scenario data (using the plain-
   - **Fixed-Wing UAVs** (`FWUAV`, `UAV`, `MQ9`, etc.): composite airframe, EO/IR nose gimbal turret, V-tail, and **animated spinning pusher propeller**.
   - **Quadrotor / Multirotor UAVs** (`QUAD`, `DRONE`, `M600`, `DJI`, etc.): carbon-fiber arms, gimbal camera, landing skids, orientation LEDs, **4 animated counter-rotating propellers**, hover support, and nose-down forward tilt.
 - **Auto-Adaptive ATC & U-Space Separation Profiles**:
-  - **Commercial Aviation**: 5 NM / 1000 ft separation zones & conflict thresholds; physical mid-air collision < 30 m / 35 ft.
-  - **UAV / U-Space**: 50 m / 50 ft separation zones & conflict thresholds; physical mid-air collision < 5 m / 10 ft.
+  - **Commercial Aviation**: 5 NM / 1000 ft conflict zones; NMAC < 152 m (500 ft) / 100 ft; physical mid-air collision < 30 m / 35 ft.
+  - **UAV / U-Space**: 50 m / 50 ft conflict zones; NMAC < 15 m / 30 ft; physical mid-air collision < 5 m / 10 ft.
 - **1v1 & Multi-Agent Separation Telemetry**:
   - Dedicated **`1v1` camera** that automatically frames both vehicles simultaneously and zooms in smoothly toward Closest Point of Approach (CPA).
-  - Live **3D separation vector** + floating midpoint distance badge color-coded `SAFE` / `CAUTION` / `CONFLICT`.
+  - Live **3D separation vector** + floating midpoint distance badge color-coded `SAFE` / `CAUTION` / `CONFLICT` / `NMAC` / `CRASH`.
   - Optional **Protected Airspace Cylinders** (5 NM for commercial aviation, 50 m for UAV/U-Space).
-  - **Mid-Air Collision Detection**: Continuous sub-step collision detection halts playback at physical impact, renders a 3D impact/shockwave beacon, and displays an impact telemetry summary (altitude, closing speed, impact distance).
+  - **Mid-Air Collision & NMAC Detection**: Continuous sub-step detection always halts playback at physical mid-air collision (`CRASH`), and includes an on-screen **`Stop on NMAC`** toggle to also halt on Near Mid-Air Collisions, rendering a 3D beacon and telemetry summary (altitude, closing speed, separation/impact distance).
 - **Multiple Camera Modes**: 1v1 Framing, Chase Cam (scroll to zoom), Cockpit Cam, Free Orbit, and Tactical Overview.
 - **Lighting & Environment**: Daylight, Golden Hour Sunset, and Night modes + procedural 3D cumulus cloud layer.
 - **Built-in Script Editor**: Inspect or modify `.scn` commands directly in the browser and re-run immediately.

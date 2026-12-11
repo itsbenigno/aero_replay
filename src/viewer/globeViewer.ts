@@ -729,25 +729,30 @@ export class GlobeFlightViewer {
     const pos = Cesium.Cartesian3.fromDegrees(crash.lon, crash.lat, crash.altM);
     const ground = Cesium.Cartesian3.fromDegrees(crash.lon, crash.lat, 0);
     const isUav = this.sim?.profile === 'uav';
+    const isNmac = crash.kind === 'nmac';
     const coreR = isUav ? 14 : 95;
     const shockR = isUav ? 38 : 240;
+    const primaryHex = isNmac ? '#f59e0b' : '#ff4500';
+    const ringHex = isNmac ? '#fbbf24' : '#f43f5e';
+    const bgHex = isNmac ? '#92400e' : '#9f1239';
+    const titleText = isNmac ? '⚠ NEAR MID-AIR COLLISION (NMAC)' : '⚠ MID-AIR COLLISION';
 
     const core = this.viewer.entities.add({
       show: false,
       position: pos,
       ellipsoid: {
         radii: new Cesium.Cartesian3(coreR, coreR, coreR),
-        material: Cesium.Color.fromCssColorString('#ff4500').withAlpha(0.92),
+        material: Cesium.Color.fromCssColorString(primaryHex).withAlpha(0.92),
       },
       label: {
-        text: `⚠ MID-AIR COLLISION\n${crash.pair[0]} × ${crash.pair[1]} · ${Math.round(crash.altFt).toLocaleString()} ft`,
+        text: `${titleText}\n${crash.pair[0]} × ${crash.pair[1]} · ${Math.round(crash.altFt).toLocaleString()} ft`,
         font: '800 13px "Inter", system-ui, sans-serif',
         fillColor: Cesium.Color.fromCssColorString('#ffe4e6'),
         outlineColor: Cesium.Color.fromCssColorString('#881337'),
         outlineWidth: 4,
         style: Cesium.LabelStyle.FILL_AND_OUTLINE,
         showBackground: true,
-        backgroundColor: Cesium.Color.fromCssColorString('#9f1239').withAlpha(0.92),
+        backgroundColor: Cesium.Color.fromCssColorString(bgHex).withAlpha(0.92),
         backgroundPadding: new Cesium.Cartesian2(12, 7),
         pixelOffset: new Cesium.Cartesian2(0, -44),
         disableDepthTestDistance: Number.POSITIVE_INFINITY,
@@ -763,16 +768,16 @@ export class GlobeFlightViewer {
           const r = shockR * pulse;
           return new Cesium.Cartesian3(r, r, r);
         }, false),
-        material: Cesium.Color.fromCssColorString('#f43f5e').withAlpha(0.28),
+        material: Cesium.Color.fromCssColorString(ringHex).withAlpha(0.28),
         outline: true,
-        outlineColor: Cesium.Color.fromCssColorString('#fb7185').withAlpha(0.85),
+        outlineColor: Cesium.Color.fromCssColorString(ringHex).withAlpha(0.85),
       },
       polyline: {
         positions: [ground, pos],
         width: 3.0,
         material: new Cesium.PolylineGlowMaterialProperty({
           glowPower: 0.35,
-          color: Cesium.Color.fromCssColorString('#f43f5e'),
+          color: Cesium.Color.fromCssColorString(ringHex),
         }),
       },
     });

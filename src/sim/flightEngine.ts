@@ -6,6 +6,7 @@ import {
   ParsedScenario,
   SeparationProfile,
   SeparationSample,
+  SimulationOptions,
   SimulationResult,
   TelemetryPoint,
   VehicleKind,
@@ -175,7 +176,11 @@ interface ActiveAircraft {
 /**
  * Simulate a parsed BlueSky .scn scenario in 3D WGS84 space with smooth attitude dynamics.
  */
-export function simulateScenario(parsed: ParsedScenario): SimulationResult {
+export function simulateScenario(
+  parsed: ParsedScenario,
+  options?: SimulationOptions
+): SimulationResult {
+  const stopOnNmac = options?.stopOnNmac === true;
   const aircraftMap = new Map<string, ActiveAircraft>();
   const aircraftOrder: string[] = [];
   const events: CommandEvent[] = [];
@@ -198,8 +203,12 @@ export function simulateScenario(parsed: ParsedScenario): SimulationResult {
   const CONFLICT_VERT_FT = profile === 'uav' ? 50 : 1000;
   const CAUTION_HORIZ_M = profile === 'uav' ? 100 : 8.0 * NM_TO_M;
   const CAUTION_VERT_FT = profile === 'uav' ? 100 : 1500;
+  const NMAC_HORIZ_M = profile === 'uav' ? 15 : 152;
+  const NMAC_VERT_FT = profile === 'uav' ? 30 : 100;
   const CRASH_HORIZ_M = profile === 'uav' ? 5 : 30;
   const CRASH_VERT_FT = profile === 'uav' ? 10 : 35;
+  const HALT_HORIZ_M = stopOnNmac ? NMAC_HORIZ_M : CRASH_HORIZ_M;
+  const HALT_VERT_FT = stopOnNmac ? NMAC_VERT_FT : CRASH_VERT_FT;
 
   // Use 0.5s internal step (0.25s for UAV scenarios for ultra-crisp close maneuvers)
   const stepSec = Math.min(parsed.dt, profile === 'uav' ? 0.25 : 0.5);
@@ -370,6 +379,7 @@ export function simulateScenario(parsed: ParsedScenario): SimulationResult {
   const separations: SeparationSample[] = [];
   let cpa = null as CpaSummary | null;
   let crash = null as CrashEvent | null;
+  const loggedNmacPairs = new Set<string>();
 
   // Previous-step positions for continuous segment-to-segment collision detection
   const prevPos = new Map<string, { lat: number; lon: number; altFt: number; gsEast: number; gsNorth: number }>();
@@ -433,6 +443,7 @@ export function simulateScenario(parsed: ParsedScenario): SimulationResult {
           const horizM = qdrdist(a.lat, a.lon, b.lat, b.lon).distM;
           const horizNm = horizM / NM_TO_M;
           const vertFt = Math.abs(a.altFt - b.altFt);
+          const nmac = horizM <= NMAC_HORIZ_M && vertFt <= NMAC_VERT_FT;
           const conflict = horizM < CONFLICT_HORIZ_M && vertFt < CONFLICT_VERT_FT;
           const caution = !conflict && horizM < CAUTION_HORIZ_M && vertFt < CAUTION_VERT_FT;
           const score = horizM / CONFLICT_HORIZ_M + vertFt / CONFLICT_VERT_FT;
@@ -445,6 +456,7 @@ export function simulateScenario(parsed: ParsedScenario): SimulationResult {
               horizM,
               horizNm,
               vertFt,
+              nmac,
               conflict,
               caution,
             };
@@ -472,6 +484,7 @@ export function simulateScenario(parsed: ParsedScenario): SimulationResult {
             let minSubHorizM = horizM;
             let minSubVertFt = vertFt;
             let bestFrac = 1.0;
+            let sawNmacSub = nmac;
 
             if (pA && pB && step > 0) {
               // Sample 16 sub-intervals along the linear segment between previous and current step
@@ -485,7 +498,10 @@ export function simulateScenario(parsed: ParsedScenario): SimulationResult {
                 const altB = pB.altFt + (b.altFt - pB.altFt) * f;
                 const dM = qdrdist(latA, lonA, latB, lonB).distM;
                 const dV = Math.abs(altA - altB);
-                if (dM <= CRASH_HORIZ_M && dV <= CRASH_VERT_FT && dM <= minSubHorizM) {
+                if (dM <= NMAC_HORIZ_M && dV <= NMAC_VERT_FT) {
+                  sawNmacSub = true;
+                }
+                if (dM <= HALT_HORIZ_M && dV <= HALT_VERT_FT && dM <= minSubHorizM) {
                   minSubHorizM = dM;
                   minSubVertFt = dV;
                   bestFrac = f;
@@ -493,7 +509,21 @@ export function simulateScenario(parsed: ParsedScenario): SimulationResult {
               }
             }
 
-            if (minSubHorizM <= CRASH_HORIZ_M && minSubVertFt <= CRASH_VERT_FT) {
+            if (sawNmacSub && !stopOnNmac) {
+              const pairKey = `${a.acid}|${b.acid}`;
+              if (!loggedNmacPairs.has(pairKey)) {
+                loggedNmacPairs.add(pairKey);
+                events.push({
+                  timeSec: t,
+                  label: `NMAC: ${a.acid} × ${b.acid}`,
+                  raw: `NEAR MID-AIR COLLISION between ${a.acid} and ${b.acid} (${Math.round(horizM)} m / Δ${Math.round(vertFt)} ft)`,
+                });
+              }
+            }
+
+            if (minSubHorizM <= HALT_HORIZ_M && minSubVertFt <= HALT_VERT_FT) {
+              const isPhysicalCrash = minSubHorizM <= CRASH_HORIZ_M && minSubVertFt <= CRASH_VERT_FT;
+              const eventKind: 'crash' | 'nmac' = isPhysicalCrash ? 'crash' : 'nmac';
               const crashTime = Number(((step - 1 + bestFrac) * stepSec).toFixed(2));
               const latA = pA ? pA.lat + (a.lat - pA.lat) * bestFrac : a.lat;
               const lonA = pA ? pA.lon + (a.lon - pA.lon) * bestFrac : a.lon;
@@ -511,6 +541,7 @@ export function simulateScenario(parsed: ParsedScenario): SimulationResult {
               const closingMps = Math.hypot(vA.gsEast - vB.gsEast, vA.gsNorth - vB.gsNorth);
 
               crash = {
+                kind: eventKind,
                 timeSec: Math.max(0, crashTime),
                 pair: [a.acid, b.acid],
                 lat: crashLat,
@@ -523,17 +554,21 @@ export function simulateScenario(parsed: ParsedScenario): SimulationResult {
 
               events.push({
                 timeSec: crash.timeSec,
-                label: `CRASH: ${a.acid} × ${b.acid}`,
-                raw: `MID-AIR COLLISION between ${a.acid} and ${b.acid} at ${Math.round(crashAltFt)} ft`,
+                label: eventKind === 'crash' ? `CRASH: ${a.acid} × ${b.acid}` : `NMAC: ${a.acid} × ${b.acid}`,
+                raw:
+                  eventKind === 'crash'
+                    ? `MID-AIR COLLISION between ${a.acid} and ${b.acid} at ${Math.round(crashAltFt)} ft`
+                    : `NEAR MID-AIR COLLISION (NMAC) between ${a.acid} and ${b.acid} at ${Math.round(crashAltFt)} ft`,
               });
 
-              // Update separation snapshot to exact impact distance so HUD matches crash impact
+              // Update separation snapshot to exact impact/NMAC distance so HUD matches
               closest = {
                 timeSec: crash.timeSec,
                 pair: [a.acid, b.acid],
                 horizM: minSubHorizM,
                 horizNm: minSubHorizM / NM_TO_M,
                 vertFt: minSubVertFt,
+                nmac: true,
                 conflict: true,
                 caution: false,
               };
