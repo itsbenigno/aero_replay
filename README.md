@@ -1,11 +1,24 @@
-# BlueSky 3D Flight Simulator
+# Aero Replay
 
 **Author:** Benigno Ansanelli  
-**License:** MIT (see [LICENSE](./LICENSE))
+**License:** MIT (see [LICENSE](./LICENSE))  
+**Live Demo:** [itsbenigno.github.io/aero_replay](https://itsbenigno.github.io/aero_replay/)
 
-An open-source, cross-platform **3D Earth flight simulator, visualizer, and video exporter** for [BlueSky ATM Simulator](https://github.com/TUDelft-CNS-ATM/bluesky) `.scn` scenario files.
+An open-source, browser-based **3D aircraft & UAV trajectory visualizer, replay tool, and video exporter** rendered on a real WGS84 Earth globe.
 
-Load any `.scn` file directly in your browser (drag & drop or file picker) to watch animated 3D jet aircraft fly over a real WGS84 globe with atmospheric sky, procedural 3D clouds, realistic pitch/bank maneuvers, contrails, 3D goal waypoints, live ATC separation telemetry, and built-in **time-range video recording**.
+Aero Replay **reads** timestamped flight command/scenario data (using the plain-text `.scn` format compatible with [BlueSky ATM Simulator](https://github.com/TUDelft-CNS-ATM/bluesky)), reconstructs smooth 3D trajectories with realistic pitch/bank kinematics, separation telemetry, and collision detection, and **writes/exports** clean time-range `.mp4` / `.webm` videos directly from the browser.
+
+## What It's For
+
+- **3D Trajectory Replay & Analysis**: Inspect commercial aviation and UAV/U-Space flight paths over real satellite or OpenStreetMap terrain without installing heavy desktop tools.
+- **Conflict Resolution & Collision Avoidance Visualization**: Evaluate 1v1 and multi-agent encounters with live horizontal/vertical separation, Closest Point of Approach (CPA), protected airspace zones, and mid-air collision detection.
+- **Research, Demos & Presentations**: Export smooth, time-trimmed 3D flight videos (with optional telemetry bar) directly from the browser for papers, slides, and demos.
+- **Interactive Scenario Prototyping**: Edit scenario scripts in the built-in editor and immediately replay the resulting 3D trajectories.
+
+## Input & Output
+
+- **Reads (Input)**: Timestamped `.scn` scenario/command files (drag & drop, file picker, or built-in editor). Compatible with the `.scn` command script syntax used by BlueSky (`DT`, `WIND`, `PAN`, `CRE`, `ADDWPT`, `LNAV`, `VNAV`, `HDG`, `ALT`, `SPD`, `VS`, `DEL`, `HOLD`).
+- **Writes (Output)**: Exports browser-rendered **`.mp4` / `.webm`** video clips for any chosen time range (`MM:SS`), playback speed (`1×`–`15×`), and frame rate (`30` / `60 fps`), with an optional clean telemetry bar.
 
 ## Features
 
@@ -20,27 +33,24 @@ Load any `.scn` file directly in your browser (drag & drop or file picker) to wa
   - **Quadrotor / Multirotor UAVs** (`QUAD`, `DRONE`, `M600`, `DJI`, etc.): carbon-fiber arms, gimbal camera, landing skids, orientation LEDs, **4 animated counter-rotating propellers**, hover support, and nose-down forward tilt.
 - **Auto-Adaptive ATC & U-Space Separation Profiles**:
   - **Commercial Aviation**: 5 NM / 1000 ft separation zones & conflict thresholds; crash < 150 m / 100 ft.
-  - **UAV / U-Space**: 50 m / 15 m separation zones & conflict thresholds; crash < 8 m / 5 m.
-- **BlueSky `.scn` Parser & 3D Flight Engine**:
-  - Supports `DT`, `WIND`, `PAN`, `CRE`, `ADDWPT`, `LNAV`, `VNAV`, `HDG`, `ALT`, `SPD`, `VS`, `DEL`, `HOLD`.
-  - Computes smooth WGS84 geodesy, coordinated bank/roll angles in turns, flight-path pitch angles, wind drift, and live horizontal/vertical separation between aircraft.
-- **1v1 Collision Avoidance Mode**:
-  - Dedicated **`1v1` camera** that automatically frames both aircraft simultaneously, zooming in smoothly as they converge toward Closest Point of Approach (CPA).
-  - Live **3D separation vector** + floating midpoint distance badge (`NM` & `Δft`) color-coded `SAFE` / `CAUTION` / `CONFLICT`.
-  - Optional **5 NM Protected Airspace Cylinders** (standard ATC separation hockey-pucks).
-  - **Mid-Air Collision Detection**: Continuous sub-step collision detection automatically halts the simulation at impact, renders a 3D impact/shockwave beacon, and displays an impact telemetry summary (altitude, closing speed, impact distance).
-- **Time-Range Video Recording** — Choose exact Start/End times (`MM:SS`), playback speed (`1×`–`15×`), frame rate (`30`/`60 fps`), and optional clean telemetry bar; exports directly to `.mp4` or `.webm` in the browser.
+  - **UAV / U-Space**: 50 m / 50 ft separation zones & conflict thresholds; crash < 8 m / 16 ft.
+- **1v1 & Multi-Agent Separation Telemetry**:
+  - Dedicated **`1v1` camera** that automatically frames both vehicles simultaneously and zooms in smoothly toward Closest Point of Approach (CPA).
+  - Live **3D separation vector** + floating midpoint distance badge color-coded `SAFE` / `CAUTION` / `CONFLICT`.
+  - Optional **Protected Airspace Cylinders** (5 NM for commercial aviation, 50 m for UAV/U-Space).
+  - **Mid-Air Collision Detection**: Continuous sub-step collision detection halts playback at impact, renders a 3D impact/shockwave beacon, and displays an impact telemetry summary (altitude, closing speed, impact distance).
 - **Multiple Camera Modes**: 1v1 Framing, Chase Cam (scroll to zoom), Cockpit Cam, Free Orbit, and Tactical Overview.
 - **Lighting & Environment**: Daylight, Golden Hour Sunset, and Night modes + procedural 3D cumulus cloud layer.
-- **Built-in `.scn` Script Editor**: Inspect or edit `.scn` commands right in the browser and re-simulate instantly.
+- **Built-in Script Editor**: Inspect or modify `.scn` commands directly in the browser and re-run immediately.
 
 ## Easy Launch (No Command Line Needed)
 
-- **macOS**: Double-click **`Start_Mac.command`** (first time on macOS, right-click → *Open* if Gatekeeper asks). It installs dependencies on first run, starts the local server, and opens the simulator in your browser automatically.
+- **Online (Zero Install)**: Open the live GitHub Pages deployment at [itsbenigno.github.io/aero_replay](https://itsbenigno.github.io/aero_replay/).
+- **macOS**: Double-click **`Start_Mac.command`** (first time on macOS, right-click → *Open* if Gatekeeper asks). It installs dependencies on first run, starts the local server, and opens Aero Replay in your browser automatically.
 - **Windows**: Double-click **`Start_Windows.bat`**.
-- **GitHub Pages Auto-Deploy (Zero Install for Users)**: This repository includes `.github/workflows/deploy.yml` and relative asset paths (`base: './'`). Push to `main`, enable **Settings → Pages → Source: GitHub Actions**, and GitHub automatically builds and publishes the live site on every push!
+- **GitHub Pages Auto-Deploy**: This repository includes `.github/workflows/deploy.yml` and relative asset paths (`base: './'`). Push to `main`, enable **Settings → Pages → Source: GitHub Actions**, and GitHub automatically builds and publishes the live site on every push.
 
-*(Requires [Node.js](https://nodejs.org/) v18+ only when running locally.)*
+*(Requires [Node.js](https://nodejs.org/) v22+ only when running locally.)*
 
 ## Developer Quick Start (CLI)
 
@@ -54,7 +64,7 @@ npm run preview          # Preview production build
 
 ## Open-Source Licenses & Third-Party Attributions
 
-All original source code, UI, flight kinematics, and procedural 3D aircraft models in this repository are © 2026 **Benigno Ansanelli** and licensed under the **MIT License**.
+All original source code, UI, trajectory kinematics, and procedural 3D aircraft models in this repository are © 2026 **Benigno Ansanelli** and licensed under the **MIT License**.
 
 This project uses the following MIT-compatible open-source packages and open-data tile services (fetched at runtime, not redistributed in this repository):
 
@@ -68,4 +78,4 @@ This project uses the following MIT-compatible open-source packages and open-dat
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) | ODbL | Runtime map tiles (*© OpenStreetMap contributors*) |
 | Natural Earth II (via CesiumJS) | Public Domain | Offline fallback Earth texture |
 
-*Note: BlueSky is a trademark/project of TU Delft CNS/ATM; this project is an independent open-source visualizer compatible with the `.scn` scenario file format.*
+*Note: BlueSky is a project of TU Delft CNS/ATM; Aero Replay is an independent open-source 3D trajectory visualizer compatible with the `.scn` scenario script format.*
