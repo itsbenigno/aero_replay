@@ -1,0 +1,23 @@
+{
+  "name": "bluesky-3d-flight-simulator",
+  "version": "1.0.0",
+  "description": "Open-source 3D Earth flight simulator and visualizer for BlueSky .scn scenario files.",
+  "author": "Benigno Ansanelli",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "generate-model": "node scripts/generate-aircraft-glb.mjs",
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "cesium": "^1.124.0"
+  },
+  "devDependencies": {
+    "three": "^0.170.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.3",
+    "vite-plugin-static-copy": "^2.2.0"
+  }
+}

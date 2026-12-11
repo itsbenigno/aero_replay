@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+
+# Build output (generated automatically by GitHub Actions for GitHub Pages)
+dist/
+dist-ssr/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# OS files (macOS / Windows / Linux)
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Editor / IDE
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+*.local
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Temporary / Cache
+.cache/
+.vite/
+*.tsbuildinfo

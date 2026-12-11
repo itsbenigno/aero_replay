@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BlueSky 3D Flight Simulator — Open-Source Globe Viewer</title>
+  </head>
+  <body>
+    <div id="cesiumContainer"></div>
+
+    <!-- Drag & Drop Overlay -->
+    <div id="dropOverlay" class="drop-overlay hidden">
+      <div class="drop-card">
+        <div class="drop-icon">✈</div>
+        <h2>Drop BlueSky <code>.scn</code> File</h2>
+        <p>Instant 3D Earth flight simulation &amp; aircraft replay</p>
+      </div>
+    </div>
+
+    <!-- Top Navigation / Scenario Bar -->
+    <header class="hud-top">
+      <div class="brand">
+        <span class="brand-badge">3D</span>
+        <div>
+          <div class="brand-title">BlueSky 3D Flight Simulator</div>
+          <div class="brand-sub" id="scenarioSubtitle">Open-Source WGS84 Globe Visualizer</div>
+        </div>
+      </div>
+
+      <div class="top-controls">
+        <label class="btn btn-primary" for="scnFileInput" title="Load a local .scn file">
+          <span>↑ Load .scn</span>
+          <input id="scnFileInput" type="file" accept=".scn,.txt" hidden />
+        </label>
+
+        <select id="sampleSelect" class="select-control" title="Built-in sample scenarios"></select>
+
+        <button id="toggleEditorBtn" class="btn btn-ghost" title="View or edit the .scn script">
+          .scn Script
+        </button>
+
+        <div class="divider"></div>
+
+        <div class="segmented" id="imageryGroup" title="Open-source map imagery">
+          <button data-imagery="satellite" class="active">Satellite</button>
+          <button data-imagery="osm">OSM Map</button>
+          <button data-imagery="offline">Offline</button>
+        </div>
+
+        <div class="segmented" id="lightingGroup" title="Sky & sun lighting">
+          <button data-lighting="day" class="active">Day</button>
+          <button data-lighting="golden">Sunset</button>
+          <button data-lighting="night">Night</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Left Sidebar: Aircraft Telemetry Cards & Separation Monitor -->
+    <aside class="hud-left">
+      <div id="separationCard" class="glass-card separation-card hidden">
+        <div class="card-header">
+          <span class="card-kicker">SEPARATION MONITOR</span>
+          <span id="sepStatusBadge" class="status-pill status-ok">SAFE</span>
+        </div>
+        <div class="sep-grid">
+          <div>
+            <div class="metric-label">HORIZONTAL</div>
+            <div class="metric-val" id="sepHoriz">-- NM</div>
+          </div>
+          <div>
+            <div class="metric-label">VERTICAL</div>
+            <div class="metric-val" id="sepVert">-- ft</div>
+          </div>
+        </div>
+        <div class="sep-pair" id="sepPair">Closest pair: --</div>
+        <div class="sep-cpa" id="sepCpa"></div>
+      </div>
+
+      <div id="aircraftCards" class="aircraft-cards"></div>
+    </aside>
+
+    <!-- Right Collapsible Drawer: .scn Script Inspector & Live Editor -->
+    <aside id="editorDrawer" class="editor-drawer hidden">
+      <div class="drawer-header">
+        <div>
+          <div class="card-kicker">BLUESKY SCENARIO (.SCN)</div>
+          <div id="editorFilename" class="drawer-filename">scenario.scn</div>
+        </div>
+        <button id="closeEditorBtn" class="icon-btn" title="Close">✕</button>
+      </div>
+      <textarea id="scnTextarea" spellcheck="false"></textarea>
+      <div class="drawer-footer">
+        <div id="editorWarnings" class="editor-warnings"></div>
+        <button id="runScnBtn" class="btn btn-primary">▶ Simulate Script</button>
+      </div>
+    </aside>
+
+    <!-- Bottom Playback & Camera Control Dock -->
+    <footer class="hud-bottom">
+      <div class="dock-row timeline-row">
+        <button id="playPauseBtn" class="icon-btn play-btn" title="Play / Pause (Space)">❚❚</button>
+        <button id="resetBtn" class="icon-btn" title="Restart (R)">↺</button>
+        <span id="timeDisplay" class="time-display">00:00 / 04:00</span>
+
+        <div class="scrubber-wrap">
+          <input id="timelineSlider" type="range" min="0" max="240" step="0.5" value="0" />
+          <div id="eventMarkers" class="event-markers"></div>
+        </div>
+
+        <div class="segmented speed-group" id="speedGroup" title="Playback speed">
+          <button data-speed="1">1×</button>
+          <button data-speed="2" class="active">2×</button>
+          <button data-speed="5">5×</button>
+          <button data-speed="10">10×</button>
+          <button data-speed="20">20×</button>
+        </div>
+
+        <button id="openRecModalBtn" class="btn btn-rec" title="Record video of the 3D simulation">
+          <span class="rec-dot"></span>
+          <span>Record</span>
+        </button>
+      </div>
+
+      <div class="dock-row controls-row">
+        <div class="control-cluster">
+          <span class="cluster-label">CAMERA</span>
+          <div class="segmented" id="cameraGroup">
+            <button data-cam="1v1" class="active" title="Automatically frames both aircraft with live 3D separation vector">1v1</button>
+            <button data-cam="chase">Chase</button>
+            <button data-cam="cockpit">Cockpit</button>
+            <button data-cam="orbit">Free Orbit</button>
+            <button data-cam="overview">Overview</button>
+          </div>
+          <button id="resetAngleBtn" class="btn btn-ghost btn-xs" title="Reset camera angle to default (V or double right-click)">
+            ↺ Reset View
+          </button>
+        </div>
+
+        <div class="control-cluster">
+          <span class="cluster-label">LAYERS</span>
+          <label class="toggle-chip"><input type="checkbox" id="toggleTrails" checked /> Trails</label>
+          <label class="toggle-chip"><input type="checkbox" id="toggleZones" /> <span id="zonesLabel">5 NM Zones</span></label>
+          <label class="toggle-chip"><input type="checkbox" id="toggleClouds" checked /> Clouds</label>
+          <label class="toggle-chip"><input type="checkbox" id="toggleLabels" checked /> Labels</label>
+          <label class="toggle-chip"><input type="checkbox" id="toggleDropLines" checked /> Alt Lines</label>
+        </div>
+
+        <div class="hint-text">Right-drag to rotate view · Double right-click to reset · Space to pause</div>
+      </div>
+    </footer>
+
+    <!-- Live Recording Status Banner -->
+    <div id="recActiveBar" class="rec-active-bar hidden">
+      <span class="rec-dot pulsing"></span>
+      <span id="recProgressText">REC 00:00 → 04:00</span>
+      <button id="stopRecBtn" class="btn btn-rec-stop">■ Stop &amp; Save</button>
+    </div>
+
+    <!-- Video Export Range Modal -->
+    <div id="recModal" class="rec-modal hidden">
+      <div class="rec-modal-card">
+        <div class="drawer-header">
+          <div>
+            <div class="card-kicker">EXPORT 3D SIMULATION VIDEO</div>
+            <div class="drawer-filename">Select time range &amp; recording settings</div>
+          </div>
+          <button id="closeRecModalBtn" class="icon-btn" title="Close">✕</button>
+        </div>
+
+        <div class="rec-form">
+          <div class="rec-range-grid">
+            <div class="rec-field">
+              <label for="recStartInput">START TIME (MM:SS)</label>
+              <div class="rec-input-row">
+                <input id="recStartInput" type="text" value="00:00" placeholder="00:00" />
+                <button id="recSetStartNow" class="btn btn-ghost btn-xs" type="button" title="Use current playback time">Now</button>
+              </div>
+            </div>
+            <div class="rec-field">
+              <label for="recEndInput">END TIME (MM:SS)</label>
+              <div class="rec-input-row">
+                <input id="recEndInput" type="text" value="04:00" placeholder="04:00" />
+                <button id="recSetEndNow" class="btn btn-ghost btn-xs" type="button" title="Use current playback time">Now</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="rec-quick-row">
+            <button id="recFullRangeBtn" class="btn btn-ghost btn-xs" type="button">Full Scenario</button>
+            <button id="recNext30Btn" class="btn btn-ghost btn-xs" type="button">From Now + 30s</button>
+            <button id="recNext60Btn" class="btn btn-ghost btn-xs" type="button">From Now + 60s</button>
+          </div>
+
+          <div class="rec-range-grid">
+            <div class="rec-field">
+              <label for="recSpeedSelect">SIMULATION SPEED</label>
+              <select id="recSpeedSelect" class="select-control" style="max-width: 100%">
+                <option value="1">1× (Real-time)</option>
+                <option value="2" selected>2×</option>
+                <option value="4">4×</option>
+                <option value="8">8×</option>
+                <option value="15">15×</option>
+              </select>
+            </div>
+            <div class="rec-field">
+              <label for="recFpsSelect">FRAME RATE</label>
+              <select id="recFpsSelect" class="select-control" style="max-width: 100%">
+                <option value="30" selected>30 fps</option>
+                <option value="60">60 fps</option>
+              </select>
+            </div>
+          </div>
+
+          <label class="toggle-chip rec-stamp-toggle">
+            <input type="checkbox" id="recHudStamp" checked />
+            Include clean telemetry bar (time, altitude, speed) in video
+          </label>
+
+          <div id="recErrorMsg" class="rec-error"></div>
+        </div>
+
+        <div class="drawer-footer">
+          <div id="recDurationHint" class="hint-text">Estimated video length: ~2m 00s</div>
+          <button id="startRecBtn" class="btn btn-rec">
+            <span class="rec-dot"></span>
+            <span>Start Recording</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mid-Air Collision Alert Overlay -->
+    <div id="crashBanner" class="crash-banner hidden">
+      <div class="crash-header">
+        <span class="crash-icon">⚠</span>
+        <div>
+          <div class="crash-title">MID-AIR COLLISION DETECTED</div>
+          <div id="crashSubtitle" class="crash-sub">Simulation halted at impact</div>
+        </div>
+      </div>
+      <div id="crashStats" class="crash-stats"></div>
+      <div class="crash-actions">
+        <button id="crashInspectBtn" class="btn btn-ghost">Inspect 3D Impact</button>
+        <button id="crashRewindBtn" class="btn btn-ghost">↺ Replay -10s</button>
+        <button id="crashRestartBtn" class="btn btn-primary">Restart</button>
+      </div>
+    </div>
+
+    <!-- Toast notification -->
+    <div id="toast" class="toast hidden"></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
