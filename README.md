@@ -1,10 +1,10 @@
 # Aero Replay
 
-**Author:** Benigno Ansanelli  
-**License:** MIT (see [LICENSE](./LICENSE))  
+An open-source, browser-based **3D aircraft & UAV trajectory visualizer, replay tool, and video exporter** rendered on a real WGS84 Earth globe.
+
 **Live Demo:** [itsbenigno.github.io/aero_replay](https://itsbenigno.github.io/aero_replay/)
 
-An open-source, browser-based **3D aircraft & UAV trajectory visualizer, replay tool, and video exporter** rendered on a real WGS84 Earth globe.
+![Aero Replay — 3D Aircraft & UAV Trajectory Visualizer](./docs/demo.png)
 
 Aero Replay **reads** timestamped flight command/scenario data (using the plain-text `.scn` format compatible with [BlueSky ATM Simulator](https://github.com/TUDelft-CNS-ATM/bluesky)), reconstructs smooth 3D trajectories with realistic pitch/bank kinematics, separation telemetry, and collision detection, and **writes/exports** clean time-range `.mp4` / `.webm` videos directly from the browser.
 
@@ -32,13 +32,13 @@ Aero Replay **reads** timestamped flight command/scenario data (using the plain-
   - **Fixed-Wing UAVs** (`FWUAV`, `UAV`, `MQ9`, etc.): composite airframe, EO/IR nose gimbal turret, V-tail, and **animated spinning pusher propeller**.
   - **Quadrotor / Multirotor UAVs** (`QUAD`, `DRONE`, `M600`, `DJI`, etc.): carbon-fiber arms, gimbal camera, landing skids, orientation LEDs, **4 animated counter-rotating propellers**, hover support, and nose-down forward tilt.
 - **Auto-Adaptive ATC & U-Space Separation Profiles**:
-  - **Commercial Aviation**: 5 NM / 1000 ft separation zones & conflict thresholds; crash < 150 m / 100 ft.
-  - **UAV / U-Space**: 50 m / 50 ft separation zones & conflict thresholds; crash < 8 m / 16 ft.
+  - **Commercial Aviation**: 5 NM / 1000 ft separation zones & conflict thresholds; physical mid-air collision < 45 m / 40 ft.
+  - **UAV / U-Space**: 50 m / 50 ft separation zones & conflict thresholds; physical mid-air collision < 5 m / 10 ft.
 - **1v1 & Multi-Agent Separation Telemetry**:
   - Dedicated **`1v1` camera** that automatically frames both vehicles simultaneously and zooms in smoothly toward Closest Point of Approach (CPA).
   - Live **3D separation vector** + floating midpoint distance badge color-coded `SAFE` / `CAUTION` / `CONFLICT`.
   - Optional **Protected Airspace Cylinders** (5 NM for commercial aviation, 50 m for UAV/U-Space).
-  - **Mid-Air Collision Detection**: Continuous sub-step collision detection halts playback at impact, renders a 3D impact/shockwave beacon, and displays an impact telemetry summary (altitude, closing speed, impact distance).
+  - **Mid-Air Collision Detection**: Continuous sub-step collision detection halts playback at physical impact, renders a 3D impact/shockwave beacon, and displays an impact telemetry summary (altitude, closing speed, impact distance).
 - **Multiple Camera Modes**: 1v1 Framing, Chase Cam (scroll to zoom), Cockpit Cam, Free Orbit, and Tactical Overview.
 - **Lighting & Environment**: Daylight, Golden Hour Sunset, and Night modes + procedural 3D cumulus cloud layer.
 - **Built-in Script Editor**: Inspect or modify `.scn` commands directly in the browser and re-run immediately.
@@ -64,8 +64,6 @@ npm run preview          # Preview production build
 
 ## Open-Source Licenses & Third-Party Attributions
 
-All original source code, UI, trajectory kinematics, and procedural 3D aircraft models in this repository are © 2026 **Benigno Ansanelli** and licensed under the **MIT License**.
-
 This project uses the following MIT-compatible open-source packages and open-data tile services (fetched at runtime, not redistributed in this repository):
 
 | Component | License | Usage |
@@ -79,3 +77,8 @@ This project uses the following MIT-compatible open-source packages and open-dat
 | Natural Earth II (via CesiumJS) | Public Domain | Offline fallback Earth texture |
 
 *Note: BlueSky is a project of TU Delft CNS/ATM; Aero Replay is an independent open-source 3D trajectory visualizer compatible with the `.scn` scenario script format.*
+
+## Author & License
+
+Created by **Benigno Ansanelli** — © 2026.  
+All original source code, UI, trajectory kinematics, and procedural 3D aircraft models in this repository are licensed under the **MIT License** (see [LICENSE](./LICENSE)).
