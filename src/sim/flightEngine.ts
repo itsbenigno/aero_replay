@@ -198,8 +198,8 @@ export function simulateScenario(parsed: ParsedScenario): SimulationResult {
   const CONFLICT_VERT_FT = profile === 'uav' ? 50 : 1000;
   const CAUTION_HORIZ_M = profile === 'uav' ? 100 : 8.0 * NM_TO_M;
   const CAUTION_VERT_FT = profile === 'uav' ? 100 : 1500;
-  const CRASH_HORIZ_M = profile === 'uav' ? 5 : 45;
-  const CRASH_VERT_FT = profile === 'uav' ? 10 : 40;
+  const CRASH_HORIZ_M = profile === 'uav' ? 5 : 30;
+  const CRASH_VERT_FT = profile === 'uav' ? 10 : 35;
 
   // Use 0.5s internal step (0.25s for UAV scenarios for ultra-crisp close maneuvers)
   const stepSec = Math.min(parsed.dt, profile === 'uav' ? 0.25 : 0.5);
@@ -526,6 +526,17 @@ export function simulateScenario(parsed: ParsedScenario): SimulationResult {
                 label: `CRASH: ${a.acid} × ${b.acid}`,
                 raw: `MID-AIR COLLISION between ${a.acid} and ${b.acid} at ${Math.round(crashAltFt)} ft`,
               });
+
+              // Update separation snapshot to exact impact distance so HUD matches crash impact
+              closest = {
+                timeSec: crash.timeSec,
+                pair: [a.acid, b.acid],
+                horizM: minSubHorizM,
+                horizNm: minSubHorizM / NM_TO_M,
+                vertFt: minSubVertFt,
+                conflict: true,
+                caution: false,
+              };
 
               // Trim final sample of colliding aircraft to exact crash timestamp
               for (const ac of activeList) {

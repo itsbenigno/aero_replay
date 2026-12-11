@@ -899,6 +899,11 @@ export class GlobeFlightViewer {
       if (atCrash && !this.crashTriggered) {
         this.crashTriggered = true;
         this.viewer.clock.shouldAnimate = false;
+        this.viewer.clock.currentTime = Cesium.JulianDate.addSeconds(
+          this.startJulian,
+          this.sim.crash.timeSec,
+          new Cesium.JulianDate()
+        );
         this.callbacks.onCrash?.(this.sim.crash);
       } else if (!atCrash && this.crashTriggered) {
         this.crashTriggered = false;

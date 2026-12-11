@@ -32,7 +32,7 @@ Aero Replay **reads** timestamped flight command/scenario data (using the plain-
   - **Fixed-Wing UAVs** (`FWUAV`, `UAV`, `MQ9`, etc.): composite airframe, EO/IR nose gimbal turret, V-tail, and **animated spinning pusher propeller**.
   - **Quadrotor / Multirotor UAVs** (`QUAD`, `DRONE`, `M600`, `DJI`, etc.): carbon-fiber arms, gimbal camera, landing skids, orientation LEDs, **4 animated counter-rotating propellers**, hover support, and nose-down forward tilt.
 - **Auto-Adaptive ATC & U-Space Separation Profiles**:
-  - **Commercial Aviation**: 5 NM / 1000 ft separation zones & conflict thresholds; physical mid-air collision < 45 m / 40 ft.
+  - **Commercial Aviation**: 5 NM / 1000 ft separation zones & conflict thresholds; physical mid-air collision < 30 m / 35 ft.
   - **UAV / U-Space**: 50 m / 50 ft separation zones & conflict thresholds; physical mid-air collision < 5 m / 10 ft.
 - **1v1 & Multi-Agent Separation Telemetry**:
   - Dedicated **`1v1` camera** that automatically frames both vehicles simultaneously and zooms in smoothly toward Closest Point of Approach (CPA).
